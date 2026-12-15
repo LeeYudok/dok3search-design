@@ -102,27 +102,27 @@
       "kind": "search",
       "principal": "public",
       "request": {"query": "사용자인증", "limit": 10},
-      "relevant": ["local-markdown:docs/auth-guide.md"],
+      "relevant": ["local-markdown:docs/auth-guide.txt"],
       "expect": "include",
-      "first": "local-markdown:docs/auth-guide.md"
+      "first": "local-markdown:docs/auth-guide.txt"
     },
     {
       "id": "korean-spaced",
       "kind": "search",
       "principal": "public",
       "request": {"query": "사용자 인증", "limit": 10},
-      "relevant": ["local-markdown:docs/auth-guide.md"],
+      "relevant": ["local-markdown:docs/auth-guide.txt"],
       "expect": "include",
-      "first": "local-markdown:docs/auth-guide.md"
+      "first": "local-markdown:docs/auth-guide.txt"
     },
     {
       "id": "korean-spaced-query-unspaced-text",
       "kind": "search",
       "principal": "public",
       "request": {"query": "일괄 처리", "limit": 10},
-      "relevant": ["local-markdown:docs/batch-guide.md"],
+      "relevant": ["local-markdown:docs/batch-guide.txt"],
       "expect": "include",
-      "first": "local-markdown:docs/batch-guide.md"
+      "first": "local-markdown:docs/batch-guide.txt"
     },
     {
       "id": "acl-public-excludes-internal",
