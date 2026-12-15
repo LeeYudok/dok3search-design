@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 2026-12-15
+
+- `conformance/`를 추가했다. `dok3search-rs`와 `dok3search-go`가 같은 동작을 유지하는지 판정하는 공통 적합성 테스트다. 합성 코퍼스, `cases.json`(v`2026.12.15-1`), Python 표준 라이브러리 실행기(`run.py`)와 비교기(`compare.py`)로 구성한다(#29).
+- `POST /api/v1/files`와 `search_mode=ident`의 공통 계약을 `conformance/README.md`에 고정했다. 요청 `body`(기본 `true`, 별칭 `include_body`), `paths`·`svcids`·`names` 일치 규칙, 응답 필드, `(source_id, path)` 정렬, `unmatched` 순서를 정했다.
+
 ## 2026-11-28
 
 - HTTP MCP의 Bearer 인증, 키 미설정 시 401 응답, doksam Kubernetes Secret 설정을 배포 설계에 기록했다.

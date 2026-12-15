@@ -1,0 +1,80 @@
+name: conformance
+
+# Runs the shared conformance suite against the current main of both
+# implementations and publishes the comparison report as an artifact.
+# Suite changes land here first; each implementation then bumps its pinned
+# DOK3_CONFORMANCE_REF, so a red run here means an implementation still has
+# to catch up.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['conformance/**', '.github/workflows/conformance.yml']
+  push:
+    branches: [main]
+    paths: ['conformance/**', '.github/workflows/conformance.yml']
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      rs_ref:
+        description: dok3search-rs ref
+        default: main
+      go_ref:
+        description: dok3search-go ref
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  suite-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m json.tool conformance/cases.json > /dev/null
+      - run: python3 -m py_compile conformance/run.py conformance/compare.py
+
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: design
+      - uses: actions/checkout@v4
+        with:
+          repository: LeeYudok/dok3search-rs
+          ref: ${{ inputs.rs_ref || 'main' }}
+          path: rs
+      - uses: actions/checkout@v4
+        with:
+          repository: LeeYudok/dok3search-go
+          ref: ${{ inputs.go_ref || 'main' }}
+          path: go
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rs/backend/rust
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Build Rust server
+        run: cargo build --release --locked --manifest-path rs/backend/rust/Cargo.toml -p dok3-server
+      - name: Build Go server
+        working-directory: go
+        run: CGO_ENABLED=0 go build -o ../dok3search-go ./cmd/dok3search
+      - name: Run suite (rust)
+        run: python3 design/conformance/run.py --impl rust --impl-version "$(git -C rs rev-parse --short HEAD)" --server rs/backend/rust/target/release/dok3search --repeat 20 --report reports/rust.json || true
+      - name: Run suite (go)
+        run: python3 design/conformance/run.py --impl go --impl-version "$(git -C go rev-parse --short HEAD)" --server ./dok3search-go --repeat 20 --report reports/go.json || true
+      - name: Compare
+        run: |
+          python3 design/conformance/compare.py reports/rust.json reports/go.json > reports/comparison.md || status=$?
+          cat reports/comparison.md >> "$GITHUB_STEP_SUMMARY"
+          exit ${status:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-report
+          path: reports/

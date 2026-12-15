@@ -1,0 +1,244 @@
+{
+  "suite": "dok3search-conformance",
+  "version": "2026.12.15-1",
+  "corpus_version": "2026.12.15-1",
+  "description": "Black-box REST conformance suite shared by dok3search-rs and dok3search-go. Every case must pass on both implementations.",
+  "principals": {
+    "public": "conf-public-token",
+    "security": "conf-security-token",
+    "admin": "conf-admin-token"
+  },
+  "auth_tokens_env": "conf-public-token:guest:public;conf-security-token:auditor:public,security;conf-admin-token:operator:public,security:admin",
+  "setup": [
+    {
+      "id": "register-extra-source",
+      "principal": "admin",
+      "admin_headers": true,
+      "method": "POST",
+      "path": "/api/v1/sources",
+      "body": {"source_id": "extra", "label": "Extra", "path": "{corpus_extra}", "kind": "local_dir"},
+      "expect_status": [200, 201]
+    },
+    {
+      "id": "index-extra-source",
+      "principal": "admin",
+      "admin_headers": true,
+      "method": "POST",
+      "path": "/api/v1/index/jobs",
+      "body": {"source_id": "extra", "mode": "incremental"},
+      "expect_status": [200, 201, 202]
+    },
+    {
+      "id": "wait-extra-source",
+      "principal": "admin",
+      "wait_until_files": {"source_id": "extra", "names": ["util.js"], "min_files": 1},
+      "timeout_secs": 120
+    },
+    {
+      "id": "upsert-internal-doc",
+      "principal": "admin",
+      "admin_headers": true,
+      "method": "PUT",
+      "path": "/api/v1/documents/conf-secret-memo",
+      "body": {
+        "title": "보안 점검 메모",
+        "body": "# 보안 점검 메모\n\n내부 전용 문서다. verifyUser 우회 경로를 점검한다.\n",
+        "acl_scope": "internal:security"
+      },
+      "expect_status": [200, 201, 202]
+    },
+    {
+      "id": "wait-internal-doc",
+      "principal": "security",
+      "wait_until_search": {"query": "verifyUser", "search_mode": "ident", "min_hits": 3},
+      "timeout_secs": 60
+    }
+  ],
+  "cases": [
+    {
+      "id": "ident-whole-identifier",
+      "about": "#178: whole-identifier mode finds the definition and the call site, never prefix/suffix variants.",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "verifyUser", "search_mode": "ident", "limit": 10},
+      "relevant": ["local-markdown:app-a/src/auth/UserService.java", "local-markdown:app-a/web/WSVC.AB_LOGIN_view.js"],
+      "expect": "exact"
+    },
+    {
+      "id": "ident-prefix-variant",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "preVerifyUser", "search_mode": "ident", "limit": 10},
+      "relevant": ["local-markdown:app-a/src/auth/LegacyAuth.java"],
+      "expect": "exact"
+    },
+    {
+      "id": "ident-suffix-variant",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "verifyUserBackup", "search_mode": "ident", "limit": 10},
+      "relevant": ["local-markdown:app-a/src/auth/LegacyAuth.java"],
+      "expect": "exact"
+    },
+    {
+      "id": "ident-no-match",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "verifyUsr", "search_mode": "ident", "limit": 10},
+      "relevant": [],
+      "expect": "exact"
+    },
+    {
+      "id": "keyword-keeps-general-behaviour",
+      "about": "General keyword search is unchanged: the identifier's own file and its caller rank in.",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "verifyUser", "limit": 10},
+      "relevant": ["local-markdown:app-a/src/auth/UserService.java", "local-markdown:app-a/web/WSVC.AB_LOGIN_view.js"],
+      "expect": "include"
+    },
+    {
+      "id": "korean-unspaced",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "사용자인증", "limit": 10},
+      "relevant": ["local-markdown:docs/auth-guide.md"],
+      "expect": "include",
+      "first": "local-markdown:docs/auth-guide.md"
+    },
+    {
+      "id": "korean-spaced",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "사용자 인증", "limit": 10},
+      "relevant": ["local-markdown:docs/auth-guide.md"],
+      "expect": "include",
+      "first": "local-markdown:docs/auth-guide.md"
+    },
+    {
+      "id": "korean-spaced-query-unspaced-text",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "일괄 처리", "limit": 10},
+      "relevant": ["local-markdown:docs/batch-guide.md"],
+      "expect": "include",
+      "first": "local-markdown:docs/batch-guide.md"
+    },
+    {
+      "id": "acl-public-excludes-internal",
+      "kind": "search",
+      "principal": "public",
+      "request": {"query": "보안 점검 메모", "limit": 10},
+      "relevant": [],
+      "forbidden_ids": ["conf-secret-memo"],
+      "forbidden_scopes": ["internal:security"],
+      "expect": "exclude_scopes"
+    },
+    {
+      "id": "acl-authorized-sees-internal",
+      "kind": "search",
+      "principal": "security",
+      "request": {"query": "보안 점검 메모", "limit": 10},
+      "relevant": ["conf-secret-memo"],
+      "required_scopes": ["internal:security"],
+      "expect": "require_scopes"
+    },
+    {
+      "id": "files-exact-path-and-missing",
+      "kind": "files",
+      "principal": "public",
+      "request": {"paths": ["app-a/src/auth/UserService.java", "app-a/src/auth/Missing.java"]},
+      "expect_files": [
+        {"document_id": "local-markdown:app-a/src/auth/UserService.java", "source": "local-markdown", "source_id": "local-markdown", "path": "app-a/src/auth/UserService.java", "name": "UserService.java", "acl_scope": "public", "body_contains": "public boolean verifyUser("}
+      ],
+      "expect_unmatched": ["app-a/src/auth/Missing.java"]
+    },
+    {
+      "id": "files-path-is-not-a-name",
+      "about": "A bare file name in `paths` is not a path: it does not fall back to name matching.",
+      "kind": "files",
+      "principal": "public",
+      "request": {"paths": ["util.js"]},
+      "expect_files": [],
+      "expect_unmatched": ["util.js"]
+    },
+    {
+      "id": "files-duplicate-name-all-sources",
+      "kind": "files",
+      "principal": "public",
+      "request": {"names": ["util.js"], "body": false},
+      "expect_files": [
+        {"document_id": "extra:web/common/util.js", "source_id": "extra", "path": "web/common/util.js", "name": "util.js", "body_absent": true},
+        {"document_id": "local-markdown:app-a/web/common/util.js", "source_id": "local-markdown", "path": "app-a/web/common/util.js", "name": "util.js", "body_absent": true},
+        {"document_id": "local-markdown:app-b/web/common/util.js", "source_id": "local-markdown", "path": "app-b/web/common/util.js", "name": "util.js", "body_absent": true}
+      ],
+      "expect_unmatched": []
+    },
+    {
+      "id": "files-duplicate-name-selected-source",
+      "about": "#178: with a source selected only that source's file comes back.",
+      "kind": "files",
+      "principal": "public",
+      "request": {"source_id": "extra", "names": ["util.js"]},
+      "expect_files": [
+        {"document_id": "extra:web/common/util.js", "source": "extra", "source_id": "extra", "path": "web/common/util.js", "name": "util.js", "body_contains": "maskResidentNo"}
+      ],
+      "expect_unmatched": []
+    },
+    {
+      "id": "files-legacy-source-key",
+      "kind": "files",
+      "principal": "public",
+      "request": {"source": "extra", "paths": ["web/common/util.js", "app-a/web/common/util.js"]},
+      "expect_files": [
+        {"document_id": "extra:web/common/util.js", "source_id": "extra", "path": "web/common/util.js"}
+      ],
+      "expect_unmatched": ["app-a/web/common/util.js"]
+    },
+    {
+      "id": "files-svcid",
+      "kind": "files",
+      "principal": "public",
+      "request": {"svcids": ["AB_LOGIN", "ZZ_NONE"]},
+      "expect_files": [
+        {"document_id": "local-markdown:app-a/web/WSVC.AB_LOGIN_view.js", "path": "app-a/web/WSVC.AB_LOGIN_view.js", "name": "WSVC.AB_LOGIN_view.js", "svcid": "AB_LOGIN", "body_contains": "userService.verifyUser("}
+      ],
+      "expect_unmatched": ["ZZ_NONE"]
+    },
+    {
+      "id": "files-include-body-alias",
+      "kind": "files",
+      "principal": "public",
+      "request": {"paths": ["app-a/src/auth/UserService.java"], "include_body": false},
+      "expect_files": [
+        {"path": "app-a/src/auth/UserService.java", "body_absent": true}
+      ],
+      "expect_unmatched": []
+    },
+    {
+      "id": "files-unmatched-order",
+      "about": "unmatched lists paths, then svcids, then names, each in request order.",
+      "kind": "files",
+      "principal": "public",
+      "request": {"names": ["n1.js"], "svcids": ["S1_X"], "paths": ["p2.java", "p1.java"]},
+      "expect_files": [],
+      "expect_unmatched": ["p2.java", "p1.java", "S1_X", "n1.js"]
+    },
+    {
+      "id": "files-empty-request",
+      "kind": "files",
+      "principal": "public",
+      "request": {},
+      "expect_files": [],
+      "expect_unmatched": []
+    },
+    {
+      "id": "impact-analysis-flow",
+      "about": "#178 judgement: search -> batch original lookup -> reference re-check, in one pass.",
+      "kind": "flow",
+      "principal": "public",
+      "identifier": "verifyUser",
+      "expect_reference_paths": ["app-a/src/auth/UserService.java", "app-a/web/WSVC.AB_LOGIN_view.js"]
+    }
+  ]
+}
