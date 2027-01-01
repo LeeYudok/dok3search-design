@@ -230,7 +230,7 @@ def check_flow(client, case, latencies):
     confirmed = []
     for source_id, paths in sorted(by_source.items()):
         status, files, ms = client.call(
-            "POST", "/api/v1/files", {"source_id": source_id, "paths": paths}, case["principal"]
+            "POST", "/api/v1/files", {"source_id": source_id, "paths": paths, "include_body": True}, case["principal"]
         )
         latencies.append(ms)
         if status != 200:

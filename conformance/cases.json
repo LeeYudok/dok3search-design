@@ -1,6 +1,6 @@
 {
   "suite": "dok3search-conformance",
-  "version": "2026.12.15-1",
+  "version": "2027.01.01-1",
   "corpus_version": "2026.12.15-1",
   "description": "Black-box REST conformance suite shared by dok3search-rs and dok3search-go. Every case must pass on both implementations.",
   "principals": {
@@ -147,7 +147,7 @@
       "id": "files-exact-path-and-missing",
       "kind": "files",
       "principal": "public",
-      "request": {"paths": ["app-a/src/auth/UserService.java", "app-a/src/auth/Missing.java"]},
+      "request": {"paths": ["app-a/src/auth/UserService.java", "app-a/src/auth/Missing.java"], "include_body": true},
       "expect_files": [
         {"document_id": "local-markdown:app-a/src/auth/UserService.java", "source": "local-markdown", "source_id": "local-markdown", "path": "app-a/src/auth/UserService.java", "name": "UserService.java", "acl_scope": "public", "body_contains": "public boolean verifyUser("}
       ],
@@ -179,7 +179,7 @@
       "about": "#178: with a source selected only that source's file comes back.",
       "kind": "files",
       "principal": "public",
-      "request": {"source_id": "extra", "names": ["util.js"]},
+      "request": {"source_id": "extra", "names": ["util.js"], "include_body": true},
       "expect_files": [
         {"document_id": "extra:web/common/util.js", "source": "extra", "source_id": "extra", "path": "web/common/util.js", "name": "util.js", "body_contains": "maskResidentNo"}
       ],
@@ -199,7 +199,7 @@
       "id": "files-svcid",
       "kind": "files",
       "principal": "public",
-      "request": {"svcids": ["AB_LOGIN", "ZZ_NONE"]},
+      "request": {"svcids": ["AB_LOGIN", "ZZ_NONE"], "include_body": true},
       "expect_files": [
         {"document_id": "local-markdown:app-a/web/WSVC.AB_LOGIN_view.js", "path": "app-a/web/WSVC.AB_LOGIN_view.js", "name": "WSVC.AB_LOGIN_view.js", "svcid": "AB_LOGIN", "body_contains": "userService.verifyUser("}
       ],
@@ -207,6 +207,28 @@
     },
     {
       "id": "files-include-body-alias",
+      "about": "`body` is accepted as an alias of `include_body`.",
+      "kind": "files",
+      "principal": "public",
+      "request": {"paths": ["app-a/src/auth/UserService.java"], "body": true},
+      "expect_files": [
+        {"path": "app-a/src/auth/UserService.java", "body_contains": "public boolean verifyUser("}
+      ],
+      "expect_unmatched": []
+    },
+    {
+      "id": "files-body-default-false",
+      "about": "Without `include_body` (or its alias `body`) files come back without bodies, as in both implementations.",
+      "kind": "files",
+      "principal": "public",
+      "request": {"paths": ["app-a/src/auth/UserService.java"]},
+      "expect_files": [
+        {"path": "app-a/src/auth/UserService.java", "body_absent": true}
+      ],
+      "expect_unmatched": []
+    },
+    {
+      "id": "files-include-body-false",
       "kind": "files",
       "principal": "public",
       "request": {"paths": ["app-a/src/auth/UserService.java"], "include_body": false},

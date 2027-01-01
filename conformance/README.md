@@ -49,11 +49,11 @@ python3 ../dok3search-design/conformance/compare.py reports/rust.json reports/go
 
 | 항목 | 규칙 |
 | --- | --- |
-| 요청 | `source` 또는 `source_id`(같은 뜻, `source_id` 우선), `paths`, `svcids`, `names`, `body`(기본 `true`, 별칭 `include_body`), `limit`(기본·최대 10,000) |
+| 요청 | `source` 또는 `source_id`(같은 뜻, `source_id` 우선), `paths`, `svcids`, `names`, `include_body`(기본 `false`, 별칭 `body`), `limit`(기본·최대 10,000) |
 | `paths` | 정확한 상대 경로만 일치한다. 파일명만 주면 일치하지 않는다(파일명은 `names`로 찾는다) |
 | `svcids` | 파일명에 레거시 규칙(`svcid_of`/`SvcIDOf`)을 적용해 얻은 서비스 ID와 일치 |
 | `names` | 정확한 파일명과 일치 |
-| 응답 `files[]` | `document_id`, `source`(= `source_id`), `source_id`, `path`, `name`, `svcid`(있을 때만), `title`, `language`, `acl_scope`, `body`(`body:false`면 생략). `(source_id, path)` 오름차순 |
+| 응답 `files[]` | `document_id`, `source`(= `source_id`), `source_id`, `path`, `name`, `svcid`(있을 때만), `title`, `language`, `acl_scope`, `body`(`include_body`가 `true`일 때만). `(source_id, path)` 오름차순 |
 | 응답 `unmatched` | 일치하지 않은 키를 `paths` → `svcids` → `names` 순서로, 각 목록은 요청 순서대로 |
 | 권한 | 호출자 권한 밖 문서는 `files`에서 빠지고, 그 키는 `unmatched`에 남는다 |
 
