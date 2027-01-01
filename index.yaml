@@ -116,6 +116,13 @@ document_tree:
       - dok3search-offline-supplychain.md
       - dok3search-subagents.md
       - dok3search-product-manual-draft.md
+  - id: conformance
+    title: 구현 간 적합성 테스트(rs·go 공통)
+    files:
+      - conformance/README.md
+      - conformance/cases.json
+      - conformance/run.py
+      - conformance/compare.py
   - id: reviews
     title: 설계 검토와 변경 이력
     files:
